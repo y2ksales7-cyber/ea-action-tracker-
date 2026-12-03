@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { getWorkspace } from '@/lib/workspaces';
+import { getWorkspaceOrDemo } from '@/lib/workspaces';
 export type Department = { id: string; name: string };
 export type Meeting = { id: string; department_id: string; date: string; topic: string; attendees: string[] };
 export type Item = { id: string; meeting_id: string; department_id: string; description: string; assignee: string; priority: 'High' | 'Medium' | 'Low'; deadline: string; status: 'Open' | 'In Progress' | 'Done'; notes: string | null };
@@ -11,7 +11,7 @@ export async function database() {
   return createClient();
 }
 export async function readWorkspace() {
-  const context = await getWorkspace();
+  const context = await getWorkspaceOrDemo();
   const db = await database();
   const [departments, meetings, items] = await Promise.all([
     db.from('departments').select('id,name').eq('workspace_id', context.workspace.id).order('name'),

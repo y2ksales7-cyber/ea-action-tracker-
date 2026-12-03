@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export type Role = 'owner' | 'admin' | 'member' | 'viewer';
 export type Workspace = { id: string; name: string; role: Role };
+const DEMO_WORKSPACE_ID = '00000000-0000-4000-8000-000000000001';
 export const getAccount = cache(async () => {
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
@@ -24,6 +25,23 @@ export const getWorkspace = cache(async () => {
   const account = await getAccount();
   if (!account.workspace) redirect('/onboarding');
   return { ...account, workspace: account.workspace, canWrite: account.workspace.role !== 'viewer', canManage: ['owner','admin'].includes(account.workspace.role) };
+});
+/** Public read-only view used by the root board before a user signs in. */
+export const getWorkspaceOrDemo = cache(async () => {
+  const db = await createClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) {
+    return {
+      user: null,
+      workspaces: [],
+      workspace: { id: DEMO_WORKSPACE_ID, name: 'Executive Office Demo', role: 'viewer' as Role },
+      canWrite: false,
+      canManage: false,
+    };
+  }
+  const account = await getAccount();
+  if (!account.workspace) redirect('/onboarding');
+  return { ...account, workspace: account.workspace, canWrite: account.workspace.role !== 'viewer', canManage: ['owner', 'admin'].includes(account.workspace.role) };
 });
 export async function writeContext() {
   const context = await getWorkspace();
